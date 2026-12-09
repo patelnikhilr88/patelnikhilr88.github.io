@@ -54,6 +54,8 @@ def page(vid, path, title, desc, nav, extra_ld=None, noindex=False):
     h = re.sub(r'<title>.*?</title>', '<title>%s</title>' % html.escape(title), h, count=1, flags=re.S)
     h = re.sub(r'<meta name="description" content="[^"]*">', '<meta name="description" content="%s">' % html.escape(desc, quote=True), h, count=1)
     url = BASE + path
+    for f in ('logo.svg', 'favicon.png', 'apple-touch-icon.png'):
+        h = h.replace('href="%s"' % f, 'href="/%s"' % f)
     h = h.replace('<link rel="canonical" href="https://nikhilpatelai.com/">', '<link rel="canonical" href="%s">' % url)
     h = re.sub(r'<meta property="og:title" content="[^"]*">', '<meta property="og:title" content="%s">' % html.escape(title, quote=True), h)
     h = re.sub(r'<meta property="og:description" content="[^"]*">', '<meta property="og:description" content="%s">' % html.escape(desc, quote=True), h)
@@ -104,7 +106,8 @@ for vid, body in views.items():
     urls.append(page(vid, path, title + ' | Nikhil Patel', desc, 'blog', extra_ld=ld))
 page('home', '/404', 'Page not found | Nikhil Patel', 'Page not found.', 'home', noindex=True)
 
-shutil.copy(os.path.join(os.path.dirname(SRC), 'portrait.jpg'), os.path.join(OUT, 'portrait.jpg'))
+for f in ('portrait.jpg', 'logo.svg', 'favicon.png', 'apple-touch-icon.png'):
+    shutil.copy(os.path.join(os.path.dirname(SRC), f), os.path.join(OUT, f))
 open(os.path.join(OUT, 'CNAME'), 'w').write('nikhilpatelai.com\n')
 open(os.path.join(OUT, '.nojekyll'), 'w').write('')
 open(os.path.join(OUT, 'robots.txt'), 'w').write('User-agent: *\nAllow: /\nSitemap: %s/sitemap.xml\n' % BASE)
