@@ -1020,6 +1020,7 @@ function render(){
     var seed=7;function rnd(){seed=(seed*16807)%2147483647;return seed/2147483647}
     function size(){
       var r=hero.getBoundingClientRect(),d=Math.min(window.devicePixelRatio||1,2);
+      if(r.width<2||r.height<2){return}
       W=r.width;H=r.height;cv.width=Math.round(W*d);cv.height=Math.round(H*d);ctx.setTransform(d,0,0,d,0,0);
       var n=Math.max(18,Math.min(60,Math.round(W*H/9000)));
       if(nodes.length!==n){nodes=[];for(var i=0;i<n;i++){nodes.push({x:rnd()*W,y:rnd()*H,vx:(rnd()-.5)*14,vy:(rnd()-.5)*14,r:2+rnd()*2.2,p:rnd()*6.28})}}
@@ -1040,11 +1041,15 @@ function render(){
     }
     function tick(t){
       var dt=Math.min(.05,(t-last)/1000||0);last=t;
-      if(hero.offsetParent!==null&&!document.hidden){draw(dt)}
+      if(hero.offsetParent!==null&&!document.hidden){if(W<2){size()}else{draw(dt)}}
       raf=requestAnimationFrame(tick);
     }
     size();
     window.addEventListener("resize",size);
+    window.addEventListener("hashchange",function(){setTimeout(size,0)});
+    window.addEventListener("load",size);
+    if("ResizeObserver" in window){new ResizeObserver(size).observe(hero)}
+    setTimeout(size,0);
     if(!still){raf=requestAnimationFrame(tick)}
   })();
   (function(){
