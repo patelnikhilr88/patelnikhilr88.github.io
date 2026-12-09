@@ -1,4 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://nikhilpatelai.com/</loc><lastmod>2026-12-09</lastmod></url>
+  <url><loc>https://nikhilpatelai.com/research/</loc><lastmod>2026-12-09</lastmod></url>
+  <url><loc>https://nikhilpatelai.com/publications/</loc><lastmod>2026-12-09</lastmod></url>
+  <url><loc>https://nikhilpatelai.com/blog/</loc><lastmod>2026-12-09</lastmod></url>
+  <url><loc>https://nikhilpatelai.com/cv/</loc><lastmod>2026-12-09</lastmod></url>
+  <url><loc>https://nikhilpatelai.com/blog/small-models/</loc><lastmod>2026-12-09</lastmod></url>
+  <url><loc>https://nikhilpatelai.com/blog/dice-score/</loc><lastmod>2026-12-09</lastmod></url>
+  <url><loc>https://nikhilpatelai.com/blog/hospital-waits/</loc><lastmod>2026-12-09</lastmod></url>
+  <url><loc>https://nikhilpatelai.com/blog/hr-classifier/</loc><lastmod>2026-12-09</lastmod></url>
+  <url><loc>https://nikhilpatelai.com/blog/augmentation/</loc><lastmod>2026-12-09</lastmod></url>
 </urlset>

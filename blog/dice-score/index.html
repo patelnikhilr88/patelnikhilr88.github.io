@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>document.documentElement.classList.add("js")</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reading a Dice score: how to judge a tumor segmentation model | Nikhil Patel</title>
+<meta name="description" content="Segmentation papers, including ours on brain tumors, report Dice scores. The number is easy to misread, so here is what it measures and what it leaves out.">
+<link rel="canonical" href="https://nikhilpatelai.com/blog/dice-score/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Reading a Dice score: how to judge a tumor segmentation model | Nikhil Patel">
+<meta property="og:description" content="Segmentation papers, including ours on brain tumors, report Dice scores. The number is easy to misread, so here is what it measures and what it leaves out.">
+<meta property="og:url" content="https://nikhilpatelai.com/blog/dice-score/">
+<meta property="og:image" content="https://nikhilpatelai.com/portrait.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: a scholarly record. Narrow label column on the left, content on the right,
+   like a CV; publications as a ruled list with citation counts in a tabular right column. */
+:root{
+  --bg:#f3f5f7; --surface:#ffffff; --ink:#14202b; --muted:#56646f;
+  --accent:#0b5c7a; --accent-soft:#dcebf1; --rule:#d3dae0; --bar:#9db0bc; --hero:#0c3d51; --hero-ink:#f3f8fa; --hero-muted:#b9cfd9; --hero-accent:#8ad6ee;
+  --display:"Source Serif 4",Georgia,"Times New Roman",serif;
+  --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0e151b; --surface:#151f28; --ink:#e5ecf1; --muted:#94a3af;
+    --accent:#62c3e0; --accent-soft:#16323e; --rule:#27343f; --bar:#566a77; --hero:#0f2d3a; --hero-ink:#f3f8fa; --hero-muted:#b9cfd9; --hero-accent:#8ad6ee; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0e151b; --surface:#151f28; --ink:#e5ecf1; --muted:#94a3af;
+  --accent:#62c3e0; --accent-soft:#16323e; --rule:#27343f; --bar:#566a77; --hero:#0f2d3a; --hero-ink:#f3f8fa; --hero-muted:#b9cfd9; --hero-accent:#8ad6ee; color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.6}
+a{color:var(--accent);text-underline-offset:3px}
+a:focus-visible,button:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{max-width:none;margin:0 auto;padding:0 clamp(20px,4vw,72px)}
+
+/* Top bar */
+.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--rule)}
+.top .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 24px;padding-top:12px;padding-bottom:12px}
+.brand{font-family:var(--display);font-weight:600;font-size:18px;color:var(--ink);text-decoration:none}
+nav{display:flex;flex-wrap:wrap;gap:4px 20px}
+nav a{font-size:14px;color:var(--muted);text-decoration:none}
+nav a:hover{color:var(--accent)}
+
+/* Intro */
+.intro{padding:56px 0 40px;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:48px;align-items:start}
+.kicker{font-family:var(--mono);font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin:0 0 14px}
+h1{font-family:var(--display);font-weight:600;font-size:clamp(36px,6vw,54px);line-height:1.08;margin:0 0 18px;text-wrap:balance}
+.lede{font-size:19px;line-height:1.55;max-width:60ch;margin:0 0 22px}
+.links{display:flex;flex-wrap:wrap;gap:10px}
+.btn{display:inline-block;padding:9px 16px;border:1px solid var(--accent);border-radius:4px;font-size:14.5px;font-weight:500;text-decoration:none;color:var(--accent);background:transparent}
+.btn.primary{background:var(--accent);color:var(--surface)}
+.btn:hover{background:var(--accent-soft);color:var(--accent)}
+.card{background:var(--surface);border:1px solid var(--rule);border-radius:6px;padding:20px 22px}
+.facts{margin:0;display:grid;gap:14px}
+.facts div{display:grid;gap:2px}
+.facts dt{font-family:var(--mono);font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.facts dd{margin:0;font-size:15px}
+
+/* Sections: label column + content */
+section.row{display:grid;grid-template-columns:180px minmax(0,1fr);gap:32px;padding:40px 0;border-top:1px solid var(--rule)}
+section.row>h2{font-family:var(--mono);font-weight:500;font-size:12.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:6px 0 0}
+h3{font-family:var(--display);font-weight:600;font-size:21px;line-height:1.25;margin:0 0 6px;text-wrap:balance}
+p{margin:0 0 14px;max-width:66ch}
+.small{font-size:13.5px;color:var(--muted)}
+
+/* Metrics */
+.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--rule);border:1px solid var(--rule);border-radius:6px;overflow:hidden;margin-bottom:22px}
+.metric{background:var(--surface);padding:18px 20px}
+.metric b{display:block;font-family:var(--display);font-weight:600;font-size:38px;line-height:1.1;font-variant-numeric:tabular-nums}
+.metric span{font-size:13.5px;color:var(--muted)}
+.years{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;align-items:end;height:130px;margin:6px 0 8px;max-width:520px}
+.years .col{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;height:100%}
+.years .bar{width:100%;background:var(--accent);border-radius:3px 3px 0 0}
+.years .n{font-family:var(--mono);font-size:12px;color:var(--ink)}
+.years .y{font-family:var(--mono);font-size:12px;color:var(--muted)}
+
+/* Research areas */
+.areas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 36px}
+.areas p{font-size:15.5px;margin:0}
+
+/* Publications */
+.controls{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;margin-bottom:14px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font:500 13.5px var(--body);padding:6px 12px;border-radius:999px;border:1px solid var(--rule);background:var(--surface);color:var(--ink);cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--surface)}
+select{font:14px var(--body);padding:6px 8px;border:1px solid var(--rule);border-radius:4px;background:var(--surface);color:var(--ink)}
+ol.pubs{list-style:none;margin:0;padding:0;border-top:1px solid var(--rule)}
+ol.pubs li{display:grid;grid-template-columns:52px minmax(0,1fr) 70px;gap:16px;padding:16px 0;border-bottom:1px solid var(--rule)}
+.yr{font-family:var(--mono);font-size:13.5px;color:var(--muted);padding-top:3px}
+.pt{font-weight:600;font-size:16px;line-height:1.4;margin:0 0 4px}
+.pa,.pv{font-size:14.5px;color:var(--muted);margin:0;max-width:none}
+.pa strong{color:var(--ink);font-weight:600}
+.pv em{font-style:italic}
+.tag{display:inline-block;margin-top:6px;font-family:var(--mono);font-size:11.5px;color:var(--accent);background:var(--accent-soft);padding:2px 8px;border-radius:3px}
+.cite{text-align:right;font-variant-numeric:tabular-nums}
+.cite b{display:block;font-family:var(--display);font-size:22px;font-weight:600;line-height:1.2}
+.cite span{font-size:11.5px;color:var(--muted)}
+.count{font-size:13.5px;color:var(--muted)}
+
+/* Experience */
+.jobs{list-style:none;margin:0;padding:0;border-top:1px solid var(--rule)}
+.jobs li{display:grid;grid-template-columns:170px minmax(0,1fr);gap:20px;padding:18px 0;border-bottom:1px solid var(--rule)}
+.jobs .when{font-family:var(--mono);font-size:13px;color:var(--muted);padding-top:3px}
+.jobs b{display:block;font-weight:600;font-size:16.5px}
+.jobs .org{display:block;color:var(--accent);font-size:15px;margin-bottom:4px}
+.jobs p{font-size:15px;color:var(--muted);margin:0}
+.plain{margin:0 0 8px;padding-left:18px;max-width:66ch}
+.plain li{margin-bottom:5px}
+@media (max-width:560px){.jobs li{grid-template-columns:minmax(0,1fr);gap:4px}}
+/* Contributions */
+.contribs{display:grid;gap:18px}
+.contrib{background:var(--surface);border:1px solid var(--rule);border-left:3px solid var(--accent);border-radius:6px;padding:20px 22px}
+.contrib .where{font-family:var(--mono);font-size:12px;color:var(--muted);margin:0 0 12px}
+.contrib dl{margin:0;display:grid;grid-template-columns:110px minmax(0,1fr);gap:8px 16px}
+.contrib dt{font-family:var(--mono);font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding-top:3px}
+.contrib dd{margin:0;font-size:15.5px}
+.contrib dd b{font-weight:600}
+@media (max-width:560px){.contrib dl{grid-template-columns:minmax(0,1fr);gap:2px}.contrib dd{margin-bottom:8px}}
+.citers{display:grid;gap:22px}
+.citers h3{font-size:18px}
+.citers ul{margin:0;padding-left:18px}
+.citers li{margin-bottom:7px;font-size:15px}
+.citers em{color:var(--muted)}
+.tablewrap{overflow-x:auto;border:1px solid var(--rule);border-radius:6px;background:var(--surface);margin-bottom:12px}
+table.norm{border-collapse:collapse;width:100%;min-width:520px;font-size:14.5px}
+table.norm th{font-family:var(--mono);font-weight:500;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);text-align:left;padding:10px 14px;border-bottom:1px solid var(--rule)}
+table.norm td{padding:10px 14px;border-bottom:1px solid var(--rule);vertical-align:top}
+table.norm tr:last-child td{border-bottom:0}
+table.norm .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.band{display:inline-block;font-family:var(--mono);font-size:11.5px;padding:2px 8px;border-radius:3px;background:var(--accent-soft);color:var(--accent);white-space:nowrap}
+.band.top{background:var(--accent);color:var(--surface)}
+/* Views */
+html.js .view{display:none}
+html.js .view.on{display:block}
+[id]{scroll-margin-top:70px}
+nav a[aria-current="page"]{color:var(--accent);font-weight:600}
+.pagehead{padding:48px 0 34px}
+.pagetitle{font-family:var(--display);font-weight:600;font-size:clamp(30px,4.6vw,42px);line-height:1.12;margin:0 0 16px;text-wrap:balance}
+.jump{font-size:14.5px;color:var(--muted);max-width:none;margin:0}
+.themelead{font-size:17px;margin-bottom:20px}
+.more{margin-top:8px !important;font-size:14.5px}
+.also{margin-top:22px}
+.also h4{font-family:var(--mono);font-weight:500;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
+.also ul{margin:0;padding-left:18px;max-width:70ch}
+.also li{font-size:14.5px;color:var(--muted);margin-bottom:6px}
+/* Blog */
+.posts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;padding-bottom:44px}
+.postcard{display:flex;flex-direction:column;align-items:flex-start;gap:8px;background:var(--surface);border:1px solid var(--rule);border-radius:6px;padding:20px 22px;text-decoration:none;color:var(--ink)}
+.postcard:hover{border-color:var(--accent)}
+.postcard .tag{margin:0}
+.postcard h3{margin:2px 0 0}
+.postcard p{font-size:15px;color:var(--muted);margin:0}
+.postcard .readmore{font-size:14.5px;color:var(--accent);font-weight:500;margin-top:auto;padding-top:6px}
+.post{max-width:700px;padding:40px 0 48px}
+.post .pagetitle{margin-bottom:10px}
+.post .meta{font-family:var(--mono);font-size:12.5px;color:var(--muted);margin-bottom:26px}
+.post p,.post li{font-size:17px;line-height:1.65}
+.post h3{margin:28px 0 8px}
+.post ul{padding-left:20px;margin:0 0 14px;max-width:66ch}
+.post li{margin-bottom:8px}
+.back{font-size:14.5px}
+@media (max-width:700px){.posts{grid-template-columns:minmax(0,1fr)}}
+/* Home banner */
+.hero{position:relative;overflow:hidden;margin-top:24px;border-radius:10px;background:var(--hero);color:var(--hero-ink);display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:0 40px;padding:44px 44px 0}
+.hero .motif{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.hero .motif line{stroke:var(--hero-accent);stroke-width:1}
+.hero .motif circle{fill:var(--hero-accent)}
+.herotext{position:relative;padding-bottom:36px}
+.hero .kicker{color:var(--hero-accent)}
+.hero h1{color:var(--hero-ink)}
+.hero .lede{color:var(--hero-ink);margin-bottom:14px}
+.heroline{font-size:14.5px;color:var(--hero-muted);margin-bottom:24px}
+.hero .btn{border-color:var(--hero-muted);color:var(--hero-ink)}
+.hero .btn.primary{background:var(--hero-accent);border-color:var(--hero-accent);color:var(--hero)}
+.hero .btn:hover{background:var(--hero-ink);border-color:var(--hero-ink);color:var(--hero)}
+.hero a:focus-visible{outline-color:var(--hero-accent)}
+.heroimg{position:relative;align-self:end;display:block;width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;border-radius:8px 8px 0 0}
+.herostats{position:relative;grid-column:1/-1;margin:0 -44px;padding:18px 44px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 24px;background:rgba(0,0,0,.22)}
+.herostats div{display:flex;flex-direction:column-reverse}
+.herostats dd{margin:0;font-family:var(--display);font-weight:600;font-size:30px;line-height:1.1;font-variant-numeric:tabular-nums}
+.herostats dt{font-size:13px;color:var(--hero-muted)}
+.feature{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;padding:20px 0 40px}
+.ftile{display:flex;flex-direction:column;gap:6px;background:var(--surface);border:1px solid var(--rule);border-top:3px solid var(--accent);border-radius:6px;padding:18px 20px;text-decoration:none;color:var(--ink)}
+.ftile:hover{border-color:var(--accent)}
+.ftile b{font-family:var(--display);font-weight:600;font-size:34px;line-height:1.1;font-variant-numeric:tabular-nums}
+.ftile span{font-size:14.5px;color:var(--muted)}
+.ftile em{font-style:normal;font-size:13.5px;font-weight:500;color:var(--accent);margin-top:auto;padding-top:6px}
+@media (max-width:820px){.hero{grid-template-columns:minmax(0,1fr);padding:30px 24px 0}.heroimg{order:-1;width:150px;border-radius:8px;margin-bottom:22px;align-self:start}.herotext{padding-bottom:26px}.herostats{margin:0 -24px;padding:16px 24px;grid-template-columns:repeat(2,minmax(0,1fr))}.feature{grid-template-columns:minmax(0,1fr)}}
+/* Carousel */
+.carousel{min-width:0}
+.slides{display:flex;gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;padding:2px 2px 10px;scrollbar-width:thin}
+.slide{flex:0 0 calc(50% - 9px);min-width:0;scroll-snap-align:start}
+.based{font-family:var(--mono);font-size:11.5px;color:var(--muted)}
+.carctl{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}
+.carbtn{font:500 15px var(--body);min-width:38px;height:36px;padding:0 10px;border:1px solid var(--rule);border-radius:4px;background:var(--surface);color:var(--ink);cursor:pointer}
+.carbtn:hover{border-color:var(--accent);color:var(--accent)}
+.carbtn.wide{font-size:13.5px}
+.allposts{margin-left:auto;font-size:14.5px}
+@media (max-width:700px){.slide{flex-basis:100%}}
+@media (prefers-reduced-motion:reduce){.slides{scroll-behavior:auto}}
+/* Full-width layout */
+@media (min-width:1300px){
+  section.row{grid-template-columns:230px minmax(0,1fr);gap:48px}
+  #about>div{columns:2;column-gap:56px}
+  #about>div p{break-inside:avoid;max-width:none}
+  .areas{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .contribs{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+  .posts{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .slide{flex-basis:calc((100% - 36px)/3)}
+  .hero{grid-template-columns:minmax(0,1fr) 320px;padding:56px 64px 0}
+  .herostats{margin:0 -64px;padding:20px 64px}
+  .hero .lede{font-size:21px}
+  .metrics{max-width:820px}
+  .themelead{max-width:80ch}
+  .aff{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+/* Graphics */
+figure{margin:0}
+.chart{margin:18px 0 2px;padding-top:16px;border-top:1px solid var(--rule)}
+.chart figcaption,.illus figcaption{font-size:13px;color:var(--muted);margin-top:10px;max-width:66ch}
+.chart .ct{font-family:var(--mono);font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
+.bars{display:grid;grid-template-columns:max-content minmax(0,1fr) 52px;gap:7px 12px;align-items:center;font-size:13.5px}
+.bars .t{height:14px}
+.bars .t i{display:block;height:100%;background:var(--bar);border-radius:0 3px 3px 0;min-width:2px}
+.bars .f i{background:var(--accent)}
+.bars .v{font-variant-numeric:tabular-nums;text-align:right;color:var(--ink)}
+.bars .f.l,.bars .f.v{font-weight:600}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.tile{background:var(--accent-soft);border-radius:6px;padding:14px 16px}
+.tile b{display:block;font-family:var(--display);font-size:30px;font-weight:600;line-height:1.1;color:var(--ink)}
+.tile span{font-size:13.5px;color:var(--muted)}
+.illus{margin:4px 0 26px;padding:18px;background:var(--surface);border:1px solid var(--rule);border-radius:6px}
+.illus svg{display:block;width:100%;height:auto;max-width:560px;margin:0 auto}
+.illus text{font-family:var(--body);font-size:13px;fill:var(--ink)}
+.illus .sub{fill:var(--muted);font-size:12px}
+.areaicon{display:block;width:34px;height:34px;margin-bottom:10px}
+@media (max-width:480px){.bars{grid-template-columns:minmax(0,1fr) 46px}.bars .l{grid-column:1/-1;margin-bottom:-4px}.tiles{grid-template-columns:minmax(0,1fr)}}
+/* Affiliations */
+.aff{list-style:none;margin:0;padding:0;display:grid;gap:18px}
+.aff li{display:grid;gap:2px}
+.aff b{font-weight:600}
+.aff span{color:var(--muted);font-size:15px}
+
+footer{border-top:1px solid var(--rule);padding:26px 0 48px;font-size:13.5px;color:var(--muted)}
+footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between}
+
+@media (max-width:820px){
+  .intro{grid-template-columns:minmax(0,1fr);gap:28px;padding-top:36px}
+  section.row{grid-template-columns:minmax(0,1fr);gap:14px;padding:32px 0}
+  .areas{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:480px){
+  ol.pubs li{grid-template-columns:minmax(0,1fr) 56px}
+  .yr{grid-column:1/-1;padding:0}
+  .metric{padding:14px 12px}.metric b{font-size:30px}
+}
+</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "Reading a Dice score: how to judge a tumor segmentation model", "datePublished": "2026-12-09", "author": {"@type": "Person", "name": "Nikhil Patel", "url": "https://nikhilpatelai.com/"}, "mainEntityOfPage": "https://nikhilpatelai.com/blog/dice-score/"}</script>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="/">Nikhil Patel</a>
+    <nav aria-label="Pages">
+      <a href="/" data-nav="home">Home</a>
+      <a href="/research/" data-nav="research">Research</a>
+      <a href="/publications/" data-nav="publications">Publications</a>
+      <a href="/blog/" data-nav="blog" aria-current="page">Blog</a>
+      <a href="/cv/" data-nav="cv">CV</a>
+      <a href="#contact">Contact</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap" id="top">
+
+  <div class="view on" id="post-dice-score" data-parent="blog">
+    <article class="post">
+      <p class="back"><a href="/blog/">← All articles</a></p>
+      <p class="kicker">Medical imaging</p>
+      <h1 class="pagetitle">Reading a Dice score: how to judge a tumor segmentation model</h1>
+      <p class="meta">Nikhil Patel · Written December 2026 · <a href="/research/#imaging">Based on research published in 2022</a></p>
+      <figure class="illus">
+<svg viewBox="0 0 520 210" role="img" aria-label="Two overlapping circles: the model's outline and the expert's outline, with their overlap shaded.">
+<defs><clipPath id="clipA"><circle cx="215" cy="100" r="72"/></clipPath></defs>
+<circle cx="215" cy="100" r="72" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+<circle cx="305" cy="100" r="72" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2" stroke-dasharray="6 5"/>
+<circle cx="305" cy="100" r="72" fill="var(--accent)" clip-path="url(#clipA)"/>
+<text x="70" y="96" text-anchor="middle">Model's</text><text x="70" y="114" text-anchor="middle">outline</text>
+<text x="450" y="96" text-anchor="middle">Expert's</text><text x="450" y="114" text-anchor="middle">outline</text>
+<text x="260" y="200" text-anchor="middle">Overlap</text>
+<line x1="260" y1="186" x2="260" y2="150" stroke="var(--muted)" stroke-width="1"/>
+</svg>
+        <figcaption>Dice is twice the overlap divided by the combined size of the two outlines.</figcaption>
+      </figure>
+<p>Segmentation papers, including ours on brain tumors, report Dice scores. The number is easy to misread, so here is what it measures and what it leaves out.</p>
+<h3>What Dice measures</h3>
+<p>Take the region the model marked as tumor and the region an expert marked. The Dice score is twice the overlap between them, divided by the sum of their two sizes. A score of 1 means the outlines match exactly, and 0 means they do not overlap at all.</p>
+<h3>Why not plain accuracy</h3>
+<p>In a 3D brain scan the tumor occupies a small fraction of the volume. A model that labels every voxel "healthy" would be right almost everywhere and still be useless. Dice ignores the vast healthy background and scores only how well the tumor itself was found.</p>
+<h3>Three regions, three scores</h3>
+<p>Brain tumor work usually reports three regions: the whole tumor, the tumor core and the enhancing tumor. Our NDNN-based model scored 90.02%, 85.11% and 85.41% on these. The whole tumor score is the highest, which is a common pattern, because a larger region is more forgiving of small errors at its boundary.</p>
+<h3>What Dice leaves out</h3>
+<p>Dice says how much of the region was captured. It does not say where the errors are. Two models with the same score can differ in a way that matters to a surgeon: one slightly rough along the whole edge, the other missing a small separate piece entirely. That is why segmentation studies often pair Dice with a boundary distance measure, and why looking at the actual outlines still matters.</p>
+      <p class="back" style="margin-top:32px"><a href="/blog/">← All articles</a> · <a href="/research/">Read the research behind these articles</a></p>
+    </article>
+  </div>
+
+  <section class="row" id="contact">
+    <h2>Contact</h2>
+    <div>
+      <p>For research collaboration, peer review requests or questions about a publication, email me at <a href="mailto:nikhil.patel@ieee.org">nikhil.patel@ieee.org</a> or <a href="mailto:patelnikhilr88@gmail.com">patelnikhilr88@gmail.com</a>, or reach me through either scholarly profile.</p>
+      <div class="links">
+        <a class="btn primary" href="mailto:nikhil.patel@ieee.org">nikhil.patel@ieee.org</a>
+        <a class="btn" href="mailto:patelnikhilr88@gmail.com">patelnikhilr88@gmail.com</a>
+        <a class="btn" href="https://scholar.google.com/citations?user=C9FAtmgAAAAJ">scholar.google.com/citations?user=C9FAtmgAAAAJ</a>
+        <a class="btn" href="https://orcid.org/0000-0001-6221-3843">orcid.org/0000-0001-6221-3843</a>
+      </div>
+    </div>
+  </section>
+<div hidden><div id="chips"></div><select id="sort" aria-hidden="true"></select><ol id="pubs"></ol><p id="count"></p></div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© 2026 Nikhil Patel</span>
+    <span>Citation data: Google Scholar, 8 December 2026</span>
+  </div>
+</footer>
+
+<script>
+var THEMES={imaging:"Medical imaging & vision",health:"Healthcare operations",work:"Workforce analytics",biz:"Business AI",edu:"Education analytics"};
+var PUBS=[
+{t:"Leveraging predictive modeling, machine learning personalization, NLP customer support, and AI chatbots to increase customer loyalty",a:"N Patel, S Trivedi",v:"Empirical Quests for Management Essences 3(3), 1–24",y:2020,c:165,k:"biz"},
+{t:"Clustering students based on virtual learning engagement, digital skills, and e-learning infrastructure: Applications of k-means, DBSCAN, hierarchical, and affinity propagation",a:"S Trivedi, N Patel",v:"Sage Science Review of Educational Technology 3(1), 1–13",y:2020,c:54,k:"edu"},
+{t:"Virtual employee monitoring: A review on tools, opportunities, challenges, and decision factors",a:"S Trivedi, N Patel",v:"Empirical Quests for Management Essences 1(1), 86–99",y:2021,c:44,k:"work"},
+{t:"Mining public opinion about hybrid working with RoBERTa",a:"S Trivedi, N Patel",v:"Empirical Quests for Management Essences 2(1), 31–44",y:2022,c:33,k:"work"},
+{t:"NDNN based U-Net: An innovative 3D brain tumor segmentation method",a:"S Trivedi, N Patel, N Faruqui",v:"2022 IEEE 13th Annual Ubiquitous Computing, Electronics & Mobile Communication Conference (UEMCON)",y:2022,c:31,k:"imaging",d:"10.1109/uemcon54665.2022.9965705"},
+{t:"An innovative deep neural network for stress classification in workplace",a:"N Patel, S Trivedi, N Faruqui",v:"2023 International Conference on Smart Computing and Application (ICSCA), 1–5",y:2023,c:27,k:"work",d:"10.1109/icsca57840.2023.10087794"},
+{t:"The determinants of AI adoption in healthcare: Evidence from voting and stacking classifiers",a:"S Trivedi, N Patel",v:"ResearchBerg Review of Science and Technology 1(1), 69–83",y:2021,c:27,k:"health"},
+{t:"The role of automation and artificial intelligence in increasing the sales volume: Evidence from M, S, and MM regressions",a:"S Trivedi, N Patel",v:"SSRN",y:2022,c:26,k:"biz",d:"10.2139/ssrn.4180379"},
+{t:"Bacterial strain classification using convolutional neural network for automatic bacterial disease diagnosis",a:"S Trivedi, N Patel, N Faruqui",v:"2023 13th International Conference on Cloud Computing, Data Science & Engineering (Confluence), IEEE, 325–332",y:2023,c:25,k:"imaging",d:"10.1109/Confluence56041.2023.10048859"},
+{t:"The impact of artificial intelligence integration on minimizing patient wait time in hospitals",a:"S Trivedi, N Patel",v:"ResearchBerg Review of Science and Technology 3(1), 21–35",y:2020,c:25,k:"health"},
+{t:"LegalMind: Agentic AI-driven process optimization and cost reduction in legal services using DeepSeek",a:"NVDSS Vara, P Raju, N Faruqui, N Patel, OR Alecsoiu, P Thatoi, et al.",v:"IEEE Access 13, 126981–126999",y:2025,c:38,k:"biz",d:"10.1109/access.2025.3586781"},
+{t:"Choosing optimal locations for temporary health care facilities during health crisis using binary integer programming",a:"N Patel, S Trivedi",v:"Sage Science Review of Applied Machine Learning 3(2), 1–20",y:2020,c:17,k:"health"},
+{t:"A novel lightweight lung cancer classifier through hybridization of DNN and comparative feature optimizer",a:"S Trivedi, N Patel, N Faruqui",v:"Hybrid Intelligent Systems (HIS 2022), Springer LNNS vol. 647, 188–197",y:2022,c:16,k:"imaging",d:"10.1007/978-3-031-27409-1_17"},
+{t:"Combatting COVID-19: Artificial intelligence technologies & challenges",a:"N Patel, S Trivedi, JM Chatterjee",v:"ScienceOpen Preprints",y:2022,c:16,k:"health"},
+{t:"A novel sedentary workforce scheduling optimization algorithm using 2nd order polynomial kernel",a:"N Patel, S Trivedi, N Faruqui",v:"2023 International Conference on Smart Computing and Application (ICSCA), 1–7",y:2023,c:15,k:"work",d:"10.1109/icsca57840.2023.10087492"},
+{t:"Optimizing OR efficiency through surgical case forecasting with ARIMA averaging",a:"S Trivedi, N Patel",v:"Advances in Contemporary Science and Technology 1(1), 7–17",y:2021,c:13,k:"health"},
+{t:"Gen-Optimizer: A generative AI framework for strategic business cost optimization",a:"N Faruqui, NVDSSVP Raju, S Sivakumar, N Patel, et al.",v:"Computers 14(2), 59",y:2025,c:26,k:"biz",d:"10.3390/computers14020059"},
+{t:"Human interaction and classification via k-ary tree hashing over body pose attributes using sports data",a:"S Trivedi, N Patel, N Faruqui, SB Tahir",v:"International Conference on Hybrid Intelligent Systems, 366–378",y:2022,c:12,k:"imaging",d:"10.1007/978-3-031-27409-1_33"},
+{t:"Inverted U-shape trajectories of student engagement and teacher satisfaction in online classes: Nonlinear impact of Zoom fatigue",a:"N Patel, S Trivedi",v:"Sage Science Review of Educational Technology 4(2), 1–20",y:2021,c:10,k:"edu"},
+{t:"Curriculum vitae sorting: A novel framework for personality-based automatic CV sorting using deep learning",a:"N Patel, S Trivedi, V Bhalani, N Faruqui",v:"2024 5th International Conference on Computers and Artificial Intelligence Technology (CAIT), IEEE",y:2024,c:10,k:"work",d:"10.1109/cait64506.2024.10963094"}
+];
+var state={k:"all",sort:"cites"};
+function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;")}
+function render(){
+  var list=PUBS.filter(function(p){return state.k==="all"||p.k===state.k});
+  list.sort(function(a,b){return state.sort==="year"?(b.y-a.y)||((b.c||0)-(a.c||0)):((b.c||0)-(a.c||0))});
+  document.getElementById("pubs").innerHTML=list.map(function(p){
+    var authors=esc(p.a).replace("N Patel","<strong>N Patel</strong>");
+    var doi=p.d?' · <a href="https://doi.org/'+p.d+'">doi:'+p.d+'</a>':"";
+    var cite=p.c===null?'<b>–</b><span>not listed</span>':'<b>'+p.c+'</b><span>citations</span>';
+    return '<li><div class="yr">'+p.y+'</div><div><p class="pt">'+esc(p.t)+'</p><p class="pa">'+authors+'</p><p class="pv"><em>'+esc(p.v)+'</em>'+doi+'</p><span class="tag">'+THEMES[p.k]+'</span></div><div class="cite">'+cite+'</div></li>';
+  }).join("");
+  document.getElementById("count").textContent="Showing "+list.length+" of "+PUBS.length+" publications";
+}
+(function(){
+  var chips=document.getElementById("chips"),keys=["all"].concat(Object.keys(THEMES));
+  keys.forEach(function(k){
+    var b=document.createElement("button");
+    b.type="button";b.className="chip";b.id="chip-"+k;
+    b.textContent=k==="all"?"All":THEMES[k];
+    b.setAttribute("aria-pressed",k==="all"?"true":"false");
+    b.addEventListener("click",function(){
+      state.k=k;
+      Array.prototype.forEach.call(chips.children,function(c){c.setAttribute("aria-pressed",c===b?"true":"false")});
+      render();
+    });
+    chips.appendChild(b);
+  });
+  (function(){
+    var box=document.getElementById("blog-slides"),pause=document.getElementById("blog-pause");
+    if(!box){return}
+    var timer=null,paused=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    function step(){var c=box.children[0];return c?c.getBoundingClientRect().width+18:300}
+    function go(dir){
+      var max=box.scrollWidth-box.clientWidth,x=box.scrollLeft+dir*step();
+      if(dir>0&&box.scrollLeft>=max-4){x=0}
+      if(dir<0&&box.scrollLeft<=4){x=max}
+      box.scrollTo({left:x});
+    }
+    function start(){stop();if(!paused){timer=setInterval(function(){if(box.offsetParent!==null){go(1)}},6000)}}
+    function stop(){if(timer){clearInterval(timer);timer=null}}
+    function show(){pause.textContent=paused?"Play":"Pause";pause.setAttribute("aria-pressed",paused?"true":"false")}
+    document.getElementById("blog-prev").addEventListener("click",function(){go(-1);start()});
+    document.getElementById("blog-next").addEventListener("click",function(){go(1);start()});
+    pause.addEventListener("click",function(){paused=!paused;show();start()});
+    box.addEventListener("keydown",function(e){if(e.key==="ArrowRight"){e.preventDefault();go(1);start()}if(e.key==="ArrowLeft"){e.preventDefault();go(-1);start()}});
+    ["mouseenter","focusin","touchstart"].forEach(function(ev){box.addEventListener(ev,stop,{passive:true})});
+    ["mouseleave","focusout"].forEach(function(ev){box.addEventListener(ev,start)});
+    show();start();
+  })();
+  (function(){
+    var cv=document.getElementById("hero-motif");
+    if(!cv||!cv.getContext){return}
+    var ctx=cv.getContext("2d"),hero=cv.parentNode,W=0,H=0,nodes=[],raf=null,last=0;
+    var still=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var color=(getComputedStyle(hero).getPropertyValue("--hero-accent")||"#8ad6ee").trim();
+    var seed=7;function rnd(){seed=(seed*16807)%2147483647;return seed/2147483647}
+    function size(){
+      var r=hero.getBoundingClientRect(),d=Math.min(window.devicePixelRatio||1,2);
+      if(r.width<2||r.height<2){return}
+      W=r.width;H=r.height;cv.width=Math.round(W*d);cv.height=Math.round(H*d);ctx.setTransform(d,0,0,d,0,0);
+      var n=Math.max(18,Math.min(60,Math.round(W*H/9000)));
+      if(nodes.length!==n){nodes=[];for(var i=0;i<n;i++){nodes.push({x:rnd()*W,y:rnd()*H,vx:(rnd()-.5)*14,vy:(rnd()-.5)*14,r:2+rnd()*2.2,p:rnd()*6.28})}}
+      draw(0);
+    }
+    function draw(dt){
+      ctx.clearRect(0,0,W,H);
+      var i,j,a,b,dx,dy,d,R=130;
+      for(i=0;i<nodes.length;i++){a=nodes[i];a.x+=a.vx*dt;a.y+=a.vy*dt;a.p+=dt*1.2;
+        if(a.x<0||a.x>W){a.vx=-a.vx;a.x=Math.max(0,Math.min(W,a.x))}
+        if(a.y<0||a.y>H){a.vy=-a.vy;a.y=Math.max(0,Math.min(H,a.y))}}
+      ctx.strokeStyle=color;ctx.fillStyle=color;ctx.lineWidth=1;
+      for(i=0;i<nodes.length;i++){a=nodes[i];
+        for(j=i+1;j<nodes.length;j++){b=nodes[j];dx=a.x-b.x;dy=a.y-b.y;d=Math.sqrt(dx*dx+dy*dy);
+          if(d<R){ctx.globalAlpha=.24*(1-d/R);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke()}}}
+      for(i=0;i<nodes.length;i++){a=nodes[i];ctx.globalAlpha=.2+.14*Math.sin(a.p);ctx.beginPath();ctx.arc(a.x,a.y,a.r,0,6.2832);ctx.fill()}
+      ctx.globalAlpha=1;
+    }
+    function tick(t){
+      var dt=Math.min(.05,(t-last)/1000||0);last=t;
+      if(hero.offsetParent!==null&&!document.hidden){if(W<2){size()}else{draw(dt)}}
+      raf=requestAnimationFrame(tick);
+    }
+    size();
+    window.addEventListener("resize",size);
+    window.addEventListener("hashchange",function(){setTimeout(size,0)});
+    window.addEventListener("load",size);
+    if("ResizeObserver" in window){new ResizeObserver(size).observe(hero)}
+    setTimeout(size,0);
+    if(!still){raf=requestAnimationFrame(tick)}
+  })();
+  (function(){
+    if(!("IntersectionObserver" in window)){return}
+    if(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches){return}
+    var els=document.querySelectorAll(".herostats dd,.metric b,.ftile b,.tile b");
+    function run(el){
+      var m=/^([0-9]+(?:\.[0-9]+)?)(.*)$/.exec(el.getAttribute("data-final"));
+      if(!m){return}
+      var end=parseFloat(m[1]),dec=(m[1].split(".")[1]||"").length,suf=m[2],t0=null,dur=1300;
+      if(el._raf){cancelAnimationFrame(el._raf)}
+      function frame(t){
+        if(t0===null){t0=t}
+        var k=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-k,3);
+        el.textContent=(end*e).toFixed(dec)+suf;
+        if(k<1){el._raf=requestAnimationFrame(frame)}else{el.textContent=el.getAttribute("data-final");el._raf=null}
+      }
+      el._raf=requestAnimationFrame(frame);
+    }
+    var ready=false;
+    function settle(){Array.prototype.forEach.call(els,function(el){if(el._raf){cancelAnimationFrame(el._raf);el._raf=null}el.textContent=el.getAttribute("data-final")})}
+    window.addEventListener("beforeprint",settle);
+    document.addEventListener("visibilitychange",function(){if(document.hidden){settle()}});
+    setTimeout(function(){ready=true},400);
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){
+        if(en.isIntersecting){if(ready){run(en.target)}}
+        else if(en.target._raf){cancelAnimationFrame(en.target._raf);en.target._raf=null;en.target.textContent=en.target.getAttribute("data-final")}
+      });
+    },{threshold:.6});
+    Array.prototype.forEach.call(els,function(el){
+      el.setAttribute("data-final",el.textContent);
+      el.style.fontVariantNumeric="tabular-nums";
+      io.observe(el);
+    });
+  })();
+  var views=document.querySelectorAll(".view");
+  function route(){
+    var id=location.hash.replace("#",""),el=id?document.getElementById(id):null;
+    var view=el?el.closest(".view"):null;
+    if(!view&&el){return;}
+    if(!view){view=document.getElementById("home");el=null;}
+    var changed=!view.classList.contains("on");
+    Array.prototype.forEach.call(views,function(v){v.classList.toggle("on",v===view)});
+    Array.prototype.forEach.call(document.querySelectorAll("nav a[data-nav]"),function(a){
+      if(a.getAttribute("data-nav")===(view.getAttribute("data-parent")||view.id)){a.setAttribute("aria-current","page")}else{a.removeAttribute("aria-current")}
+    });
+    if(el&&el!==view){el.scrollIntoView()}else if(changed||el===view){window.scrollTo(0,0)}
+  }
+  
+  document.getElementById("sort").addEventListener("change",function(e){state.sort=e.target.value;render()});
+  render();
+})();
+</script>
+</body>
+</html>
