@@ -14,7 +14,7 @@
 <meta property="og:title" content="Nikhil Patel | Machine Learning Researcher and Senior Consultant">
 <meta property="og:description" content="Nikhil Patel is a machine learning researcher and Senior Consultant at Deloitte Consulting LLP in Houston. Research, publications and writing on AI for medical imaging, healthcare and the workplace.">
 <meta property="og:url" content="https://nikhilpatelai.com/">
-<meta property="og:image" content="https://nikhilpatelai.com/portrait.jpg">
+<meta property="og:image" content="https://nikhilpatelai.com/nikhil-patel.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&display=swap" rel="stylesheet">
@@ -269,7 +269,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
   .metric{padding:14px 12px}.metric b{font-size:30px}
 }
 </style>
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Person", "name": "Nikhil Patel", "url": "https://nikhilpatelai.com/", "image": "https://nikhilpatelai.com/portrait.jpg", "jobTitle": "Senior Consultant", "description": "Machine learning researcher working on biomedical image classification, healthcare operations and workforce analytics.", "worksFor": {"@type": "Organization", "name": "Deloitte Consulting LLP"}, "alumniOf": [{"@type": "CollegeOrUniversity", "name": "University of Dubuque"}, {"@type": "CollegeOrUniversity", "name": "University of Mumbai"}], "memberOf": {"@type": "Organization", "name": "IEEE"}, "address": {"@type": "PostalAddress", "addressLocality": "Houston", "addressRegion": "TX", "addressCountry": "US"}, "knowsAbout": ["Machine learning", "Deep learning", "Medical image classification", "Healthcare operations", "Workforce analytics", "Generative AI"], "sameAs": ["https://scholar.google.com/citations?user=C9FAtmgAAAAJ", "https://orcid.org/0000-0001-6221-3843", "https://github.com/patelnikhilr88"]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Person", "name": "Nikhil Patel", "url": "https://nikhilpatelai.com/", "image": "https://nikhilpatelai.com/nikhil-patel.jpg", "jobTitle": "Senior Consultant", "description": "Machine learning researcher working on biomedical image classification, healthcare operations and workforce analytics.", "worksFor": {"@type": "Organization", "name": "Deloitte Consulting LLP"}, "alumniOf": [{"@type": "CollegeOrUniversity", "name": "University of Dubuque"}, {"@type": "CollegeOrUniversity", "name": "University of Mumbai"}], "memberOf": {"@type": "Organization", "name": "IEEE"}, "address": {"@type": "PostalAddress", "addressLocality": "Houston", "addressRegion": "TX", "addressCountry": "US"}, "knowsAbout": ["Machine learning", "Deep learning", "Medical image classification", "Healthcare operations", "Workforce analytics", "Generative AI"], "sameAs": ["https://scholar.google.com/citations?user=C9FAtmgAAAAJ", "https://orcid.org/0000-0001-6221-3843", "https://github.com/patelnikhilr88", "https://www.linkedin.com/in/nikhil-p-82760551/", "https://www.researchgate.net/profile/Nikhil-Patel-63"]}</script>
 <script>(function(){var r={"research": "/research/", "publications": "/publications/", "blog": "/blog/", "cv": "/cv/", "post-small-models": "/blog/small-models/", "post-dice-score": "/blog/dice-score/", "post-hospital-waits": "/blog/hospital-waits/", "post-hr-classifier": "/blog/hr-classifier/", "post-augmentation": "/blog/augmentation/", "imaging": "/research/#imaging", "workforce": "/research/#workforce", "business": "/research/#business", "healthcare": "/research/#healthcare", "education-analytics": "/research/#education-analytics"},k=location.hash.slice(1);if(r[k]){location.replace(r[k])}})();</script>
 </head>
 <body>
@@ -304,7 +304,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-betw
         <a class="btn" href="https://orcid.org/0000-0001-6221-3843">ORCID record</a>
       </div>
     </div>
-    <img class="heroimg" src="/portrait.jpg" alt="Portrait of Nikhil Patel" width="560" height="700">
+    <img class="heroimg" src="/nikhil-patel.jpg" alt="Nikhil Patel, machine learning researcher and Senior Consultant at Deloitte Consulting LLP" width="560" height="700">
     <dl class="herostats">
       <div><dt>Citations</dt><dd>630</dd></div>
       <div><dt>h-index</dt><dd>15</dd></div>
@@ -479,6 +479,7 @@ var PUBS=[
 ];
 var state={k:"all",sort:"cites"};
 function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;")}
+function slug(t){return t.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").split("-").slice(0,8).join("-")}
 function render(){
   var list=PUBS.filter(function(p){return state.k==="all"||p.k===state.k});
   list.sort(function(a,b){return state.sort==="year"?(b.y-a.y)||((b.c||0)-(a.c||0)):((b.c||0)-(a.c||0))});
@@ -486,7 +487,7 @@ function render(){
     var authors=esc(p.a).replace("N Patel","<strong>N Patel</strong>");
     var doi=p.d?' · <a href="https://doi.org/'+p.d+'">doi:'+p.d+'</a>':"";
     var cite=p.c===null?'<b>–</b><span>not listed</span>':'<b>'+p.c+'</b><span>citations</span>';
-    return '<li><div class="yr">'+p.y+'</div><div><p class="pt">'+esc(p.t)+'</p><p class="pa">'+authors+'</p><p class="pv"><em>'+esc(p.v)+'</em>'+doi+'</p><span class="tag">'+THEMES[p.k]+'</span></div><div class="cite">'+cite+'</div></li>';
+    return '<li><div class="yr">'+p.y+'</div><div><p class="pt">'+(window.PUBPAGES?'<a href="/publications/'+slug(p.t)+'/">'+esc(p.t)+'</a>':esc(p.t))+'</p><p class="pa">'+authors+'</p><p class="pv"><em>'+esc(p.v)+'</em>'+doi+'</p><span class="tag">'+THEMES[p.k]+'</span></div><div class="cite">'+cite+'</div></li>';
   }).join("");
   document.getElementById("count").textContent="Showing "+list.length+" of "+PUBS.length+" publications";
 }

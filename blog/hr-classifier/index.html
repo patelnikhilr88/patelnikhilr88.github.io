@@ -14,7 +14,7 @@
 <meta property="og:title" content="Accuracy is not enough: what to ask of an HR classifier | Nikhil Patel">
 <meta property="og:description" content="In 2023 my co-authors and I published a deep neural network that classifies employees as stressed or not from routine workplace data. It reached 88.40%...">
 <meta property="og:url" content="https://nikhilpatelai.com/blog/hr-classifier/">
-<meta property="og:image" content="https://nikhilpatelai.com/portrait.jpg">
+<meta property="og:image" content="https://nikhilpatelai.com/nikhil-patel.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&display=swap" rel="stylesheet">
@@ -369,6 +369,7 @@ var PUBS=[
 ];
 var state={k:"all",sort:"cites"};
 function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;")}
+function slug(t){return t.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").split("-").slice(0,8).join("-")}
 function render(){
   var list=PUBS.filter(function(p){return state.k==="all"||p.k===state.k});
   list.sort(function(a,b){return state.sort==="year"?(b.y-a.y)||((b.c||0)-(a.c||0)):((b.c||0)-(a.c||0))});
@@ -376,7 +377,7 @@ function render(){
     var authors=esc(p.a).replace("N Patel","<strong>N Patel</strong>");
     var doi=p.d?' · <a href="https://doi.org/'+p.d+'">doi:'+p.d+'</a>':"";
     var cite=p.c===null?'<b>–</b><span>not listed</span>':'<b>'+p.c+'</b><span>citations</span>';
-    return '<li><div class="yr">'+p.y+'</div><div><p class="pt">'+esc(p.t)+'</p><p class="pa">'+authors+'</p><p class="pv"><em>'+esc(p.v)+'</em>'+doi+'</p><span class="tag">'+THEMES[p.k]+'</span></div><div class="cite">'+cite+'</div></li>';
+    return '<li><div class="yr">'+p.y+'</div><div><p class="pt">'+(window.PUBPAGES?'<a href="/publications/'+slug(p.t)+'/">'+esc(p.t)+'</a>':esc(p.t))+'</p><p class="pa">'+authors+'</p><p class="pv"><em>'+esc(p.v)+'</em>'+doi+'</p><span class="tag">'+THEMES[p.k]+'</span></div><div class="cite">'+cite+'</div></li>';
   }).join("");
   document.getElementById("count").textContent="Showing "+list.length+" of "+PUBS.length+" publications";
 }
