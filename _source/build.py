@@ -106,7 +106,7 @@ for vid, body in views.items():
     urls.append(page(vid, path, title + ' | Nikhil Patel', desc, 'blog', extra_ld=ld))
 page('home', '/404', 'Page not found | Nikhil Patel', 'Page not found.', 'home', noindex=True)
 
-for f in ('portrait.jpg', 'logo.svg', 'favicon.png', 'apple-touch-icon.png'):
+for f in ('portrait.jpg', 'logo.svg', 'favicon.png', 'apple-touch-icon.png', 'google90076c12de90f923.html'):
     shutil.copy(os.path.join(os.path.dirname(SRC), f), os.path.join(OUT, f))
 open(os.path.join(OUT, 'CNAME'), 'w').write('nikhilpatelai.com\n')
 open(os.path.join(OUT, '.nojekyll'), 'w').write('')
