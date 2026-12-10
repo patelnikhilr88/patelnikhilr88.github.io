@@ -142,7 +142,7 @@ for p in pubs:
     body = ('  <div class="view on" id="paper">\n  <div class="pagehead">\n    <p class="kicker">Publication · %s · %s</p>\n'
             '    <h2 class="pagetitle" style="font-size:clamp(26px,3.4vw,40px);line-height:1.2;max-width:28ch">%s</h2>\n    <p class="lede">%s</p>\n  </div>\n\n'
             '  <section class="row">\n    <h2>Publication details</h2>\n    <div>\n      <p><em>%s</em>, %s.%s</p>\n'
-            '      <p>Cited <strong>%s</strong> times (Google Scholar, 8 December 2026).</p>\n'
+            '      <p>Cited <strong>%s</strong> times (Google Scholar, 10 December 2026).</p>\n'
             '      <p class="small" style="margin-top:14px"><strong>Cite as:</strong> %s</p>\n    </div>\n  </section>\n\n%s'
             '  <p style="margin:28px 0 0"><a href="/publications/">← All publications</a></p>\n  </div>\n') % (
             THEME_NAMES[p['k']].replace('&', '&amp;'), p['y'], html.escape(p['t']), alist, html.escape(p['v']), p['y'], (' ' + doi) if doi else '', p['c'], cite, summary)
